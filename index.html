@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red roses blooming</title>
+<style>
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; cursor:pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Three red ASCII roses blooming. Click to replay."></canvas>
+<script>
+const COLS = 80, ROWS = 50;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cw, ch, start = performance.now();
+
+// x and y of the flower head, radius, start delay in seconds
+const roses = [
+  { x:20, y:18, r:9,  delay:0.6 },
+  { x:60, y:20, r:9,  delay:1.2 },
+  { x:40, y:11, r:11, delay:0 }
+];
+const clamp = v => Math.max(0, Math.min(1, v));
+const ease = v => 1 - Math.pow(1 - clamp(v), 3);
+
+function put(x, y, char, color) {
+  ctx.fillStyle = color;
+  ctx.fillText(char, (x + .5) * cw, (y + .5) * ch);
+}
+
+function drawRose(f, t) {
+  const grow = ease((t - f.delay) / 2.5);
+  if (!grow) return;
+  const bloom = ease((t - f.delay - 2) / 3.5);
+  const sway = still ? 0 : Math.sin(t * 1.1 + f.x) * 1.4;
+  const base = { x: 40 + (f.x - 40) * .15, y: ROWS - 1 };
+  const at = p => ({
+    x: base.x + (f.x - base.x) * p * p + sway * p * p,
+    y: base.y + (f.y - base.y) * p
+  });
+
+  // stem
+  let prev = at(0);
+  for (let i = 1; i <= 60 * grow; i++) {
+    const n = at(i / 60);
+    const dx = n.x - prev.x;
+    put(Math.round(n.x), Math.round(n.y), dx > .25 ? '/' : dx < -.25 ? '\\' : '|', '#2e8b3d');
+    prev = n;
+  }
+
+  // leaves
+  [[.32, -1], [.52, 1]].forEach(([p, side]) => {
+    if (grow < p) return;
+    const n = at(p), x = Math.round(n.x), y = Math.round(n.y);
+    const art = side < 0 ? ['<@@%=-', ' `%%\''] : ['-=%@@>', ' `%%\''];
+    art.forEach((line, row) => [...line].forEach((c, i) => {
+      if (c !== ' ') put(x + (side < 0 ? i - 6 : i + 1), y + row - 1, c, '#3aa34c');
+    }));
+  });
+
+  // head: a bud that opens into spiralling petals
+  const head = at(grow);
+  const r = 2 + (f.r - 2) * bloom;
+  const spin = (1 - bloom) * 4;
+  for (let dy = -Math.ceil(r); dy <= r; dy++) {
+    for (let dx = -Math.ceil(r * 1.2); dx <= r * 1.2; dx++) {
+      const nx = dx / 1.15, ny = dy * 1.12;
+      const a = Math.atan2(ny, nx);
+      const d = Math.hypot(nx, ny) / r;
+      if (d > 1 + .09 * Math.sin(a * 5 + f.x)) continue;
+      const wave = (d * 3.4 + a / (Math.PI * 2) + spin + 10) % 1;
+      let char, color;
+      if (wave < .22)      { char = d < .5 ? '@' : '#'; color = '#ff2a3d'; }
+      else if (wave < .45) { char = '%'; color = '#e0102a'; }
+      else if (wave < .7)  { char = '*'; color = '#b00a20'; }
+      else                 { char = ':'; color = '#6e0614'; }
+      put(Math.round(head.x) + dx, Math.round(head.y) + dy, char, color);
+    }
+  }
+}
+
+function resize() {
+  const d = devicePixelRatio || 1;
+  canvas.width = innerWidth * d;
+  canvas.height = innerHeight * d;
+  // change .98 to make the bouquet bigger or smaller
+  cw = Math.min(canvas.width / COLS, canvas.height / ROWS * .6) * .98;
+  ch = cw / .6;
+}
+
+function frame(now) {
+  const t = still ? 20 : (now - start) / 1000;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.translate((canvas.width - cw * COLS) / 2, canvas.height - ch * ROWS);
+  ctx.font = `bold ${ch}px "Courier New", monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  roses.forEach(f => drawRose(f, t));
+  requestAnimationFrame(frame);
+}
+
+addEventListener('resize', resize);
+canvas.addEventListener('click', () => start = performance.now());
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
