@@ -18,7 +18,6 @@ const ctx = canvas.getContext('2d');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cw, ch, start = performance.now();
 
-// x and y of the flower head, radius, start delay in seconds
 const roses = [
   { x:20, y:18, r:9,  delay:0.6 },
   { x:60, y:20, r:9,  delay:1.2 },
@@ -43,7 +42,6 @@ function drawRose(f, t) {
     y: base.y + (f.y - base.y) * p
   });
 
-  // stem
   let prev = at(0);
   for (let i = 1; i <= 60 * grow; i++) {
     const n = at(i / 60);
@@ -52,7 +50,6 @@ function drawRose(f, t) {
     prev = n;
   }
 
-  // leaves
   [[.32, -1], [.52, 1]].forEach(([p, side]) => {
     if (grow < p) return;
     const n = at(p), x = Math.round(n.x), y = Math.round(n.y);
@@ -62,7 +59,6 @@ function drawRose(f, t) {
     }));
   });
 
-  // head: a bud that opens into spiralling petals
   const head = at(grow);
   const r = 2 + (f.r - 2) * bloom;
   const spin = (1 - bloom) * 4;
